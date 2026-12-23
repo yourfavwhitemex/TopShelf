@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Top Shelf</title>
+<meta name="theme-color" content="#1f1122">
+<meta name="description" content="Weigh it, bag it, make the rush. A pixel-art shop arcade game set over one long weekend in 1996.">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Top Shelf"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Top Shelf"><meta property="og:description" content="Weigh it, bag it, make the rush."><meta property="og:image" content="https://yourfavwhitemex.github.io/TopShelf/icons/icon-512.png">
+<link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="art/shop.webp" as="image">
+<link rel="stylesheet" href="game.css">
+</head>
+<body data-screen="home">
+<div id="app">
+  <div id="view"><canvas id="world" aria-label="The shop"></canvas>
+    <div id="pins"></div><div id="labels" aria-hidden="true"></div>
+    <div id="hud" hidden><span id="clock" class="pl">1:30</span><span id="goal" class="pl"><i></i><b>0/6</b></span><span id="tips" class="pl"><i class="pk" style="background-image:url(art/s/i_tipjar.webp)"></i><b>$0</b></span><button id="pause" data-a="pause" class="pl" aria-label="Pause"><s></s><s></s></button></div>
+    <div id="tickets" hidden></div><div id="band" aria-live="polite"></div><div id="toast" role="status"></div>
+  </div>
+  <div id="tray" hidden>
+    <div id="goods"><div class="strip"><div class="queue"></div><button id="togrow" class="btn sm" data-a="togrow">Grow room</button></div><div id="goodsin"></div></div>
+    <div id="benchbox" hidden>
+      <canvas id="bench" aria-label="Hold to pour"></canvas>
+      <div id="bhead"><span id="bname"></span><span id="cam" class="cam away"><i></i><b>Not looking</b></span></div>
+      <div id="readout"><b id="bw">0.0</b><small>of <span id="bgoal">3.5</span> g</small></div>
+      <div id="bbtns"><button class="btn sm" data-a="cancel" id="cancel">Put back</button><button class="btn sm" data-a="less" id="less">− 0.1</button><button class="btn go" data-a="seal" id="seal">Seal jar</button></div>
+    </div>
+    <div id="growui" hidden><div class="strip"><div class="queue"></div></div><div id="growin"></div></div>
+  </div>
+  <div id="coach" hidden></div><div id="finger" hidden></div>
+  <div id="menu"></div><div id="flash"></div><canvas id="wipe" hidden></canvas><div id="boot">Opening up…</div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
