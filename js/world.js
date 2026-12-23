@@ -60,6 +60,7 @@ export function createWorld(cv){
       const vw=V.cw/V.s/z,vh=V.ch/V.s/z,want=Math.max(0,Math.min(W-vw,st.focus-vw/2+V.drag));
       if(V.cam==null)V.cam=want;V.cam+=(want-V.cam)*Math.min(1,dt*(V.drag?14:4.2));if(!V.dragging)V.drag*=Math.max(0,1-dt*3);
       V.x=V.cam+(V.shake?(Math.random()-.5)*V.shake*14:0);V.y=Math.max(0,(H-vh)*(vh<H-40?.62:.5))+(V.shake?(Math.random()-.5)*V.shake*10:0);if(V.cw/V.ch<1.2)V.y=Math.max(0,H-vh);
+      V.cam=Math.max(0,Math.min(W-vw,V.cam));V.x=Math.max(0,Math.min(W-vw,V.x));V.y=Math.max(0,Math.min(H-vh,V.y));   // never look past the painting
       lt+=dt;if(!L||lt>.032){lt=0;L=lightMaps({...st.light,need2d:g.kind==="canvas"});}
       g.begin(V.x,V.y,vw,vh,L);
       if(st.room==="grow")grow(st);else shop(st);

@@ -70,7 +70,7 @@ const JOB={
 };
 function*fadeTo(room){
   audio.sfx("lid",{vol:.6,rate:.7});yield dt=>(G.fade=Math.min(1,G.fade+dt*6))>=1;
-  G.room=room;const s=room==="grow"?SPOT.growIn:SPOT.door;P.x=s[0];P.y=s[1];P.path=[];P.face=room==="grow"?"up":"down";world.snap();
+  ui.hush();G.room=room;const s=room==="grow"?SPOT.growIn:SPOT.door;P.x=s[0];P.y=s[1];P.path=[];P.face=room==="grow"?"up":"down";world.snap();
   if(room==="grow")pickSeed();ui.mode();audio.mix(0,false,true);yield dt=>(G.fade=Math.max(0,G.fade-dt*6))<=0;
 }
 function clearTasks(f){const keep=[];for(const j of G.tasks){if(j===G.task||!f(j)){keep.push(j);continue;}if(j.item&&j.item.state===1)j.item.state=0;if(j.o&&j.type==="serve")j.o.called=false;}G.tasks=keep;ui.dirty();}
@@ -206,7 +206,7 @@ export const tap={
 function pickSeed(){const l=STRAINS.slice(0,G.screen==="play"?G.shift().strains:SHIFTS[Math.min(5,G.save.open)].strains);const v=s=>G.screen==="play"?G.stock[s.id]||0:G.save.stash[s.id]||0;G.seed=l.slice().sort((a,b)=>v(a)-v(b))[0].id;}
 
 /* ---------- shifts ---------- */
-function resetWorld(){G.orders=[null,null,null];G.leaving=[];G.tasks=[];G.cur=G.wait=G.task=null;P.path=[];P.act=null;P.x=934;P.y=600;P.face="down";G.room="shop";G.fade=0;G.doors=[];G.reg=G.bagT=-1;G.pick=[];G.cars=[];fx.clear();if(bench.on)bench.close();ui.bench(false);}
+function resetWorld(){ui.hush();G.orders=[null,null,null];G.leaving=[];G.tasks=[];G.cur=G.wait=G.task=null;P.path=[];P.act=null;P.x=934;P.y=600;P.face="down";G.room="shop";G.fade=0;G.doors=[];G.reg=G.bagT=-1;G.pick=[];G.cars=[];fx.clear();if(bench.on)bench.close();ui.bench(false);}
 export function start(level){
   resetWorld();G.level=level;const S=SHIFTS[level];G.screen="play";G.elapsed=0;G.n=0;G.sel=0;G.next=.4;G.heat=0;G.camS="away";G.camT=8;G.tutorial=level===0&&!G.save.learned;
   G.stats={served:0,lost:0,tips:0,exact:0,heavy:0,caught:0,streak:0,best:0,harvest:0};
