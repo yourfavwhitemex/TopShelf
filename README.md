@@ -2,7 +2,7 @@
 
 Weigh it, bag it, make the rush. A pixel-art shop arcade game set over one long weekend in 1996. A MexGaming game.
 
-Play: https://yourfavwhitemex.github.io/TopShelf/
+Play: https://topshelf.victorianuestra.com/
 
 ## How to play
 
@@ -27,7 +27,7 @@ G grow room · P pause.
 No build step. `index.html`, `game.css`, and ES modules in `js/`:
 `rules.js` (every number and name), `game.js` (the shift), `world.js` (drawing and camera), `gfx.js` (WebGL2 sprite renderer and lighting,
 with a canvas fallback: add `?flat`), `bench.js` (the scale), `ui.js` (tickets, menus, input), `audio.js`, `fx.js`.
-Art in `art/`, sounds in `snd/`, fonts in `fonts/`. Served with GitHub Pages.
+Art in `art/`, sounds in `snd/`, fonts in `fonts/`. Served with GitHub Pages; `CNAME` sets the domain.
 
 ## Credits
 
