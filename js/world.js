@@ -66,7 +66,7 @@ export function createWorld(cv){
       for(const s of sprites){s.t+=dt;const f=s.name==="spark2"||s.name==="tip"?0:Math.min(3,s.t/.1|0);g.img(A[s.name],f*128,0,128,128,s.x-64,s.y-64,128,128,{lit:0});}
       for(let i=sprites.length;i--;)if(sprites[i].t>.42)sprites.splice(i,1);
       g.img(L.glow,0,0,GW,GH,0,0,W,H,{lit:0,glow:true,live:true});
-      const f=fx.render();if(f)g.img(f,0,0,418,235,0,0,W,H,{lit:0,live:true});
+      fx.step(dt);const f=fx.render();if(f)g.img(f,0,0,418,235,0,0,W,H,{lit:0,live:true});
       if(st.fade>0)g.img(solid,0,0,2,2,V.x-20,V.y-20,vw+40,vh+40,{lit:0,alpha:st.fade,tint:[.05,.03,.07],mix:1});
       g.end();
     }
