@@ -1,0 +1,33 @@
+TOP SHELF - FACT SHEET
+======================
+Title:        TOP SHELF
+Developer:    MexGaming
+Genre:        Arcade shop game
+Platform:     Web browser, phone and desktop. Can be saved to a phone's home screen.
+Price:        Free, no account
+Play at:      https://topshelf.victorianuestra.com
+Look:         Pixel art, a beach-town shop from sunset to night
+Setting:      A fictional cannabis shop over one long weekend in 1996
+Length:       Six shifts of 90 to 110 seconds, then After Hours, an endless mode
+Controls:     Touch, mouse or keyboard
+In the game:  12 strains, 3 packaged goods, 3 regulars, 7 upgrades, a six-pot grow room
+
+SHORT
+Weigh it, bag it, make the rush. A pixel-art shop arcade game set over one long weekend in 1996.
+
+MEDIUM
+TOP SHELF puts you behind the counter of a beach-town cannabis shop in 1996. Fetch what's on the ticket, hold to pour flower onto the scale, and let go before it's too much. One bud is a tenth of a gram, and the buds in the air still land. Pour heavy for a fatter tip, but not while the boss's camera is looking. Free in any browser.
+
+LONG
+TOP SHELF is a pixel-art arcade game about running a shop counter over one long weekend in 1996. Customers walk in with tickets. You fetch the goods, pour flower on the scale a tenth of a gram at a time, seal the jar and bag the order before they lose patience. An exact weigh pays extra. So does a heavy pour, unless the boss's camera is watching, in which case it costs you ten dollars and your shot at Gold. Between shifts you plant, water and harvest in the grow room to keep the jars full, and spend your tips on seven upgrades. Six shifts run from Friday Rush to Last Call, with more strains and faster lines each time. Then After Hours opens: no closing time, three walkouts and it's over. Free in any browser, on phone or desktop.
+
+THE REGULARS
+Sunny   Never in a hurry
+Jules   Tips extra for exact weight
+Milo    Tips extra for heavy pours
+
+CREDITS
+Game: MexGaming
+Effects: pixelfx (MIT). Lighting after LutLight2D (MIT). Wipes after Universal Transition Shader (CC0).
+Music and 8-bit sounds: 8Bit SFX & Music Pack by Hunter Audio Production, licensed for use in this game.
+Other sounds: Kenney Casino Audio (CC0), Hangtag UI and Aura Clash UI (MIT). Fonts: Jersey 10 and Jersey 25 (OFL).
