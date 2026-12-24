@@ -12,24 +12,24 @@ export const pack=id=>PACKS.find(p=>p.id===id);
 // stock: grams per jar at clock-in, in tenths. grace: seconds before the next customer
 export const SHIFTS=[
   {name:"Friday Rush",time:90,goal:6,strains:3,every:9.5,patience:36,stock:200,page:"6 ORDERS TONIGHT. DONT BLOW IT. -BOSS",news:"Three house strains. Learn the counter."},
-  {name:"Payday",time:90,goal:8,strains:5,every:8,patience:34,stock:200,page:"PUT IN A CAMERA. I SEE THE SCALE NOW. -BOSS",news:"New: Pink Slip and Blue Hour."},
-  {name:"Boardwalk Crowd",time:100,goal:10,strains:7,every:7,patience:32,stock:200,page:"BEACH IS PACKED. MOVE FAST. -BOSS",news:"New: Melon Meter and Tangerine Turn. The shelf stops lighting up for you."},
-  {name:"Night Market",time:100,goal:11,strains:9,every:6.4,patience:31,stock:220,page:"JARS LOOK LIGHT. YOU GROWING OR WHAT -BOSS",news:"New: Midnight Mint and Grape Tape. Two-jar tickets."},
-  {name:"Sold-Out Saturday",time:105,goal:12,strains:11,every:5.8,patience:30,stock:220,page:"LINE AROUND THE BLOCK. NO BREAKS. -BOSS",news:"New: Vanilla Vinyl and Cherry Chrome. Bigger tickets."},
-  {name:"Last Call",time:110,goal:13,strains:12,every:5.3,patience:29,stock:240,page:"LAST ONE. MAKE IT COUNT KID. -BOSS",news:"New: Electric Lemon. The full menu."},
-  {name:"After Hours",time:Infinity,goal:0,strains:12,every:7,patience:30,stock:160,endless:true,page:"WHO SAID YOU COULD STAY OPEN??? -BOSS",news:"No closing time. Three walkouts and the lights go off."}
+  {name:"Payday",time:90,goal:8,strains:5,every:8,patience:34,stock:120,page:"PUT IN A CAMERA. I SEE THE SCALE NOW. -BOSS",news:"New: Pink Slip and Blue Hour. Jars start lighter now, so grow your own."},
+  {name:"Boardwalk Crowd",time:100,goal:10,strains:7,every:7,patience:32,stock:90,page:"BEACH IS PACKED. MOVE FAST. -BOSS",news:"New: Melon Meter and Tangerine Turn. The shelf stops lighting up for you."},
+  {name:"Night Market",time:100,goal:11,strains:9,every:6.4,patience:31,stock:80,page:"JARS LOOK LIGHT. YOU GROWING OR WHAT -BOSS",news:"New: Midnight Mint and Grape Tape. Two-jar tickets."},
+  {name:"Sold-Out Saturday",time:105,goal:12,strains:11,every:5.8,patience:30,stock:70,page:"LINE AROUND THE BLOCK. NO BREAKS. -BOSS",news:"New: Vanilla Vinyl and Cherry Chrome. Bigger tickets."},
+  {name:"Last Call",time:110,goal:13,strains:12,every:5.3,patience:29,stock:60,page:"LAST ONE. MAKE IT COUNT KID. -BOSS",news:"New: Electric Lemon. The full menu."},
+  {name:"After Hours",time:Infinity,goal:0,strains:12,every:7,patience:30,stock:80,endless:true,page:"WHO SAID YOU COULD STAY OPEN??? -BOSS",news:"No closing time. Three walkouts and the lights go off."}
 ];
 export const HEAVY=10;             // how far past the green a pour can go, tenths of a gram
 export const YIELD=80;
 export const STAGES=[0,.1,.25,.6,1];
 export const UPGRADES=[
-  {id:"scale",name:"Better scale",cost:34,about:"The green zone is twice as wide."},
-  {id:"shoes",name:"Quick steps",cost:48,about:"Move 28% faster."},
-  {id:"counter",name:"Cold water",cost:60,about:"Customers wait 5 seconds longer."},
-  {id:"lights",name:"Grow lights",cost:75,about:"Plants grow 40% faster."},
-  {id:"pots",name:"Bigger pots",cost:95,about:"Each harvest is 12 g, up from 8 g."},
-  {id:"boombox",name:"Boombox",cost:110,about:"Good vibes. +$1 on every order."},
-  {id:"gum",name:"Gum on the lens",cost:140,about:"The camera looks your way less often."}
+  {id:"scale",name:"Better scale",cost:40,about:"The green zone is twice as wide."},
+  {id:"shoes",name:"Quick steps",cost:60,about:"Move 28% faster."},
+  {id:"counter",name:"Cold water",cost:75,about:"Customers wait 5 seconds longer."},
+  {id:"lights",name:"Grow lights",cost:95,about:"Plants grow 40% faster."},
+  {id:"pots",name:"Bigger pots",cost:115,about:"Each harvest is 12 g, up from 8 g."},
+  {id:"boombox",name:"Boombox",cost:140,about:"Good vibes. +$1 on every order."},
+  {id:"gum",name:"Gum on the lens",cost:180,about:"The camera looks your way less often."}
 ];
 export const REGULARS=[
   {name:"Sunny",sprite:"customer_blonde",sheet:"sunny",floor:[1392,470],patience:4,likes:"Never in a hurry",voice:.8,

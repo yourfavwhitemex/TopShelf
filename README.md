@@ -14,8 +14,10 @@ Play: https://topshelf.victorianuestra.com/
 - **Heavy pours** earn a fatter tip, unless the boss's **camera** is looking. Amber means it is turning, red means it can see the scale.
   Get caught and you lose $10, your streak and your shot at Gold.
 - **Sunny** is patient, **Jules** tips extra for exact weight, **Milo** tips extra for heavy pours.
-- **Grow room**: plant, water, harvest. Between shifts, harvests fill the jars at your next clock-in. During a shift the STAFF door is a
-  pit stop: orders go on hold, but plants only grow while the shop clock runs.
+- Bigger orders pay more. Jars start lighter every shift, so they can **run out**, and a customer who loses their pick settles for less.
+- **Grow room**: plant, water, harvest. Harvests top up the jars at your next clock-in, and what you don't sell keeps. Damp plants keep
+  growing while the game is closed. During a shift the STAFF door is a pit stop: orders go on hold, but plants only grow while the shop
+  clock runs.
 - Six shifts from Friday Rush to Last Call, then **After Hours**: no closing time, three walkouts and it's over.
 - Gold: no walkouts, two exact weighs, never caught.
 
@@ -26,7 +28,8 @@ G grow room · P pause.
 
 No build step. `index.html`, `game.css`, and ES modules in `js/`:
 `rules.js` (every number and name), `game.js` (the shift), `world.js` (drawing and camera), `gfx.js` (WebGL2 sprite renderer and lighting,
-with a canvas fallback: add `?flat`), `bench.js` (the scale), `ui.js` (tickets, menus, input), `audio.js`, `fx.js`.
+with a canvas fallback: add `?flat`), `bench.js` (the scale), `ui.js` (tickets, menus, input), `audio.js`, `fx.js`, `native.js` (vibration and the save's
+second copy, when it runs inside the iOS app; add `?app` to preview app-only screens).
 Art in `art/`, sounds in `snd/`, fonts in `fonts/`. Served with GitHub Pages; `CNAME` sets the domain.
 
 ## Credits

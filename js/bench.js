@@ -7,7 +7,7 @@ export function createBench(cv,art){
   const tray=()=>({x0:W*.47,x1:W-10,y:H-15});
   const api={
     get on(){return !!b;},get state(){return b;},
-    size(){const r=cv.getBoundingClientRect();if(!r.width)return;W=Math.round(r.width/1.5);H=Math.round(r.height/1.5);cv.width=W;cv.height=H;wall=null;},
+    size(){const r=cv.getBoundingClientRect();if(!r.width)return;const w0=W,h0=H;W=Math.round(r.width/1.5);H=Math.round(r.height/1.5);if(b&&(W!==w0||H!==h0))for(const n of b.buds){n.x*=W/w0;n.y+=H-h0;n.z=0;}cv.width=W;cv.height=H;wall=null;},
     open(o){b={...o,buds:[],air:0,weight:0,pour:0,rate:0,tilt:0,t:0,emit:0,shake:0,flash:0,needle:0};api.size();},
     close(){b=null;},
     get target(){return b?b.item.w:0;},

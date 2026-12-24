@@ -5,14 +5,17 @@ import {createBench} from "./bench.js";
 import {audio} from "./audio.js";
 import {fx,PAL} from "./fx.js";
 import {ui} from "./ui.js";
+import {buzz,vault} from "./native.js";
 const KEY="top-shelf-v1",OLD="eighth-street-96-v1"   /* saves from before the rename */,rnd=Math.random,pickOf=l=>l[rnd()*l.length|0];
 const EMPTY=()=>({open:0,bank:0,bests:{},upgrades:{},learned:false,seen:{},plots:Array(6).fill(null),stash:{},after:0,campaign:false});
+await vault.back(KEY);
 function load(){try{const f=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD)||"null")||{};const p={...EMPTY(),...f};if(!Array.isArray(p.plots)||p.plots.length!==6)p.plots=Array(6).fill(null);if(p.bests[5]?.medal)p.campaign=true;return p;}catch{return EMPTY();}}
 const has=k=>!!G.save.upgrades[k];
 export const G={
   save:load(),screen:"home",room:"shop",level:0,t:0,real:0,elapsed:0,next:0,n:0,orders:[null,null,null],leaving:[],sel:0,tasks:[],cur:null,wait:null,task:null,
   player:{x:934,y:612,face:"down",path:[],act:null},stock:{},heat:0,camT:4,camS:"away",stats:null,fade:0,doors:[],reg:-1,bagT:-1,pick:[],cars:[],nextCar:6,lamp:{reg:0,scale:0},tutorial:false,plot:0,seed:"lime",hits:0,lives:3,
-  persist(){try{localStorage.setItem(KEY,JSON.stringify(G.save));}catch{}},
+  persist(){G.save.at=Date.now();const v=JSON.stringify(G.save);try{localStorage.setItem(KEY,v);}catch{}vault.put(KEY,v);},
+  reset(){G.save=EMPTY();G.persist();},
   shift(){return SHIFTS[G.level];},tol(){return has("scale")?2:1;},
   ready(){return G.save.plots.filter(p=>p&&p.grown>=strain(p.strain).secs).length;},
   dry(){return G.save.plots.filter(p=>p&&p.moist<=0&&p.grown<strain(p.strain).secs).length;},
@@ -64,7 +67,7 @@ const JOB={
   *harvest(j){
     yield walk(plotSpot(j.i));const p=G.save.plots[j.i];if(!p||p.grown<strain(p.strain).secs)return;act("harvest");yield rest(.25);
     const y=has("pots")?120:YIELD,[x,py]=PLOTS[j.i];world.fx("spark",x,py-90);audio.sfx("grow",{vol:.6});
-    if(G.screen==="play"&&p.strain in G.stock)G.stock[p.strain]+=y;else G.save.stash[p.strain]=(G.save.stash[p.strain]||0)+y;
+    if(G.screen==="play"&&p.strain in G.stock)G.stock[p.strain]+=y;G.save.stash[p.strain]=Math.min(STASH,(G.save.stash[p.strain]||0)+y);
     G.save.plots[j.i]=null;say(x,py-170,"+"+g1(y)+"g",{color:strain(p.strain).color});if(G.stats)G.stats.harvest++;G.persist();ui.dirty();yield()=>!P.act;
   }
 };
@@ -73,6 +76,7 @@ function*fadeTo(room){
   ui.hush();G.room=room;const s=room==="grow"?SPOT.growIn:SPOT.door;P.x=s[0];P.y=s[1];P.path=[];P.face=room==="grow"?"up":"down";world.snap();
   if(room==="grow")pickSeed();ui.mode();audio.mix(0,false,true);yield dt=>(G.fade=Math.max(0,G.fade-dt*6))<=0;
 }
+const STASH=240;   // most house-grown a jar can hold, tenths of a gram
 function clearTasks(f){const keep=[];for(const j of G.tasks){if(j===G.task||!f(j)){keep.push(j);continue;}if(j.item&&j.item.state===1)j.item.state=0;if(j.o&&j.type==="serve")j.o.called=false;}G.tasks=keep;ui.dirty();}
 function add(j){if(G.tasks.length>=6){audio.sfx("noentry",{vol:.4});ui.toast("One thing at a time. Six in the queue is plenty.");return false;}G.tasks.push(j);audio.sfx("click",{vol:.5,rate:1+G.tasks.length*.06});ui.dirty();return true;}
 
@@ -80,9 +84,18 @@ function add(j){if(G.tasks.length>=6){audio.sfx("noentry",{vol:.4});ui.toast("On
 const orders=()=>G.orders.filter(Boolean);
 const byId=id=>orders().find(o=>o.id===id);
 function landed(o){if(o.items.every(i=>i.state===2)&&!o.full){o.full=true;audio.sfx("point",{vol:.45});ui.dirty();}else ui.dirty();}
+const free=id=>(G.stock[id]||0)-orders().reduce((n,o)=>n+o.items.reduce((m,i)=>m+(i.kind==="flower"&&i.id===id&&i.state<2?i.w:0),0),0);   // what is left after open tickets
+// a jar ran short under somebody's ticket: they settle for something else, and they are not thrilled
+function shortfall(id){
+  for(const o of orders())for(const i of o.items)if(i.kind==="flower"&&i.id===id&&i.state<2&&G.stock[id]<i.w-G.tol()){
+    clearTasks(j=>j.item===i);if(i.state===1&&G.task?.item===i)continue;
+    const p=PACKS.find(p=>!o.items.some(k=>k.id===p.id));if(p)Object.assign(i,{kind:"pack",id:p.id,state:0});else o.items=o.items.filter(k=>k!==i);
+    o.short=(o.short||0)+1;o.patience=Math.max(4,o.patience-3);o.flash=.8;ui.bubble(o,p?"Out? Fine. "+pack(p.id).name+".":"Out? Seriously?",true);if(o.items.length)landed(o);
+  }
+}
 function restock(items){
-  return items.map(i=>{if(i.kind!=="flower"||(G.stock[i.id]||0)>=i.w)return i;
-    const alt=STRAINS.slice(0,G.shift().strains).find(s=>(G.stock[s.id]||0)>=i.w+15&&!items.some(k=>k.id===s.id));if(alt)return{...i,id:alt.id};
+  return items.map(i=>{if(i.kind!=="flower"||free(i.id)>=i.w)return i;
+    const alt=STRAINS.slice(0,G.shift().strains).filter(s=>free(s.id)>=i.w+5&&!items.some(k=>k.id===s.id)).sort((a,b)=>free(b.id)-free(a.id))[0];if(alt)return{...i,id:alt.id};
     const p=PACKS.find(p=>!items.some(k=>k.id===p.id));return p?{kind:"pack",id:p.id}:null;}).filter(Boolean);
 }
 function spawn(){
@@ -102,7 +115,7 @@ function stepCustomers(dt,frozen){
     else if(o.phase==="react"){if(o.pose==="served")o.hop=Math.abs(Math.sin(o.t*13))*9*Math.max(0,1-o.t*1.4);if(o.t>custLen(o.who,o.pose)+(o.pose==="served"?.25:0)){o.phase="out";o.t=0;o.pose="walk_out";G.doors.push(G.t+walkIn(o.who)-.2);}}
     else if(o.phase==="out"){const k=1-o.t/walkIn(o.who);if(k<=0)o.dead=true;else[o.x,o.y]=custPos(o.who,k);}
     if(o.alive&&!frozen&&!o.serving){
-      if(o.phase==="wait"||o.t>1)o.patience-=dt;const k=o.patience/o.max;
+      if(o.phase==="wait"||o.t>1)o.patience-=dt*(o.called?.35:1);const k=o.patience/o.max;
       if(k<.28&&!o.mad){o.mad=true;o.flash=.8;fx.pop("exclaim",o.who.floor[0],o.who.floor[1]-90);ui.bubble(o,pickOf(o.who.mad),true);audio.tone(300,{type:"sawtooth",vol:.05,dur:.18});}
       if(o.patience<=0)walkOut(o);
     }
@@ -113,14 +126,14 @@ function leave(o,pose){o.alive=false;o.gone=true;o.phase="react";o.pose=pose;o.t
 const mostUrgent=()=>orders().sort((a,b)=>a.patience-b.patience)[0];
 function walkOut(o){
   if(bench.on&&bench.state.j.o===o){bench.close();ui.bench(false);ui.toast(o.who.name+" left. Buds went back in the jar.");}
-  leave(o,"impatient");G.stats.lost++;G.stats.streak=0;audio.sfx("fail",{vol:.6});world.V.shake=.5;ui.bubble(o,pickOf(o.who.gone),true);ui.band(o.who.name+" walked out","bad");
+  buzz.go("bad");leave(o,"impatient");G.stats.lost++;G.stats.streak=0;audio.sfx("fail",{vol:.6});world.V.shake=.5;ui.bubble(o,pickOf(o.who.gone),true);ui.band(o.who.name+" walked out","bad");
   if(G.shift().endless&&G.stats.lost>=3)finish();
 }
 function serveNow(o){
   const s=G.stats,k=Math.max(0,o.patience/o.max);s.served++;s.streak++;s.best=Math.max(s.best,s.streak);
   const speed=Math.round(5*k),run=s.streak%3===0?4:0,jules=o.who.name==="Jules"&&o.exact?3*o.exact:0,milo=o.who.name==="Milo"?Math.ceil(o.bonus*.5):0;
-  const tip=3+speed+o.exact+o.bonus+run+jules+milo+(has("boombox")?1:0);s.tips+=tip;
-  leave(o,"served");G.lamp.reg=1;world.V.punch=1;
+  const size=2+o.items.length+o.items.filter(i=>i.kind==="flower").length,tip=Math.max(1,size+speed+o.exact+o.bonus+run+jules+milo+(has("boombox")?1:0)-2*(o.short||0));s.tips+=tip;
+  buzz.go("good");leave(o,"served");G.lamp.reg=1;world.V.punch=1;
   audio.sfx("receipt",{vol:.7});audio.sfx("bigpoint",{vol:.45,delay:.05});audio.sfx("chips",{vol:.8,delay:.12});
   say(1300,400,"+$"+tip,{color:"#a7e5a2",big:1});if(jules||milo)setTimeout(()=>say(1300,330,jules?"Dead on!":"Generous!",{color:"#ffd84f"}),160);fx.pop("coins",1310,560);
   if(run){ui.band(s.streak+" in a row","warn","+$4 bonus");audio.sfx("power",{vol:.4,delay:.3});}
@@ -138,16 +151,17 @@ export function seal(){
   const z=bench.zone(),{j}=b,o=j.o,w=b.weight;
   if(z==="low")return ui.nope("A little more. The ticket says "+g1(j.item.w)+" g.");
   if(z==="over")return ui.nope("Way too heavy. Take some out.");
-  bench.seal();G.stock[j.item.id]-=w;j.item.state=2;G.lamp.scale=1;audio.sfx("lid",{vol:.9});audio.sfx("stamp",{vol:.7,delay:.08});
+  bench.seal();buzz.go(z==="exact"?"good":"seal");G.stock[j.item.id]-=w;j.item.state=2;G.lamp.scale=1;audio.sfx("lid",{vol:.9});audio.sfx("stamp",{vol:.7,delay:.08});
   if(z==="exact"){o.exact++;G.stats.exact++;audio.sfx("clang",{vol:.4,rate:1.15});fx.pop("sunburst",690,600,{life:.4});ui.stamp("Exact!","gold");world.V.punch=1;}
   else if(z==="heavy")heavy(o,w-j.item.w-b.tol);
   else ui.stamp("Sealed","mint");
   const left=G.stock[j.item.id],s=strain(j.item.id);if(left<10)ui.band(s.name+" sold out","warn","Grow more out back");
-  landed(o);
+  else if(left<35&&!G.low[s.id]){G.low[s.id]=1;ui.toast(s.name+" is down to "+g1(left)+" g."+(G.save.seen.low?"":" Grow more between shifts, or slip out the staff door."),G.save.seen.low?2.6:6);G.save.seen.low=1;}
+  landed(o);shortfall(s.id);
 }
 function heavy(o,over){
   G.stats.heavy++;const seen=G.camS==="watch"&&!G.tutorial;G.heat=Math.min(100,G.heat+12+over*3);
-  if(seen){const f=Math.min(10,G.stats.tips);G.stats.tips-=f;G.stats.caught++;G.stats.streak=0;G.heat=100;audio.sfx("losecoins",{vol:.7});world.V.shake=1;ui.flash();ui.stamp("Caught!","red");ui.band("Caught skimming","bad",f?"The boss docks you $"+f:"The boss is not amused");ui.tips();return;}
+  if(seen){buzz.go("bad");const f=Math.min(10,G.stats.tips);G.stats.tips-=f;G.stats.caught++;G.stats.streak=0;G.heat=100;audio.sfx("losecoins",{vol:.7});world.V.shake=1;ui.flash();ui.stamp("Caught!","red");ui.band("Caught skimming","bad",f?"The boss docks you $"+f:"The boss is not amused");ui.tips();return;}
   const b=over+1;o.bonus+=b;ui.stamp("Heavy +$"+(b+(o.who.name==="Milo"?Math.ceil(b*.5):0)),"orange");audio.sfx("power",{vol:.4,rate:1.2});
 }
 // the camera swings toward the scale and back. Amber means it is turning, red means it can see the pan.
@@ -168,7 +182,7 @@ export const tap={
     const o=need(kind,id);if(!o){audio.sfx("error",{vol:.35});ui.toast("Nobody ordered "+(kind==="pack"?pack(id):strain(id)).name+".");return ui.shake(id);}
     const item=o.items.find(i=>i.kind===kind&&i.id===id&&!i.state);
     if(kind==="flower"&&G.stock[id]<item.w-G.tol()){audio.sfx("noentry",{vol:.5});return ui.toast("Only "+g1(G.stock[id])+" g of "+strain(id).name+" left.");}
-    if(add({type:kind,o,item})){item.state=1;G.sel=o.id;ui.dirty();}
+    if(add({type:kind,o,item})){buzz.go("tap");item.state=1;G.sel=o.id;ui.dirty();}
   },
   ticket(id){
     const o=byId(id);if(!o||G.screen!=="play"||G.room!=="shop")return;
@@ -210,8 +224,8 @@ function resetWorld(){ui.hush();G.orders=[null,null,null];G.leaving=[];G.tasks=[
 export function start(level){
   resetWorld();G.level=level;const S=SHIFTS[level];G.screen="play";G.elapsed=0;G.n=0;G.sel=0;G.next=.4;G.heat=0;G.camS="away";G.camT=8;G.tutorial=level===0&&!G.save.learned;
   G.stats={served:0,lost:0,tips:0,exact:0,heavy:0,caught:0,streak:0,best:0,harvest:0};
-  G.stock=Object.fromEntries(STRAINS.slice(0,S.strains).map(s=>[s.id,S.stock]));const got=Object.entries(G.save.stash).filter(([k,v])=>v>0&&k in G.stock);for(const[k,v]of got){G.stock[k]+=v;delete G.save.stash[k];}G.persist();
-  ui.shift();ui.band(S.name,"good",got.length?"From the grow room: "+got.map(([k,v])=>strain(k).name+" +"+g1(v)+" g").join(", "):S.endless?"Three walkouts and it's over":"Serve "+S.goal);
+  G.stock=Object.fromEntries(STRAINS.slice(0,S.strains).map(s=>[s.id,S.stock]));const got=Object.entries(G.save.stash).filter(([k,v])=>v>0&&k in G.stock);for(const[k,v]of got)G.stock[k]+=v;G.low={};G.last=false;G.tick=0;G.persist();
+  ui.shift();ui.band(S.name,"good",got.length>2?"House-grown in "+got.length+" jars":got.length?"House-grown: "+got.map(([k,v])=>strain(k).name+" +"+g1(v)+" g").join(", "):S.endless?"Three walkouts and it's over":"Serve "+S.goal);
   audio.sfx("startgame",{vol:.6});audio.play("shop");audio.mix(0,false);world.snap();
 }
 function finish(){
@@ -220,10 +234,11 @@ function finish(){
   if(S.endless){record=s.served>(G.save.after||0);if(record)G.save.after=s.served;}
   else if(ok){const b=G.save.bests[G.level];if(!b||rank[medal]>rank[b.medal]||medal===b.medal&&s.tips>b.tips)G.save.bests[G.level]={medal,tips:s.tips,served:s.served};
     if(G.level<5)G.save.open=Math.max(G.save.open,G.level+1);else G.save.campaign=true;}
-  G.save.bank+=s.tips;G.persist();G.tasks=[];G.cur=G.wait=G.task=null;P.path=[];if(bench.on)bench.close();ui.bench(false);G.room="shop";G.fade=0;
+  for(const k in G.save.stash)if(k in G.stock){const n=Math.min(G.save.stash[k],G.stock[k]);if(n>0)G.save.stash[k]=n;else delete G.save.stash[k];}   // the shop's own jar empties first; what is left of yours keeps
+  G.save.bank+=s.tips;G.persist();buzz.go(ok?"good":"bad");G.tasks=[];G.cur=G.wait=G.task=null;P.path=[];if(bench.on)bench.close();ui.bench(false);G.room="shop";G.fade=0;
   audio.stop(.6);if(ok&&!S.endless){audio.sfx("clear",{vol:.8});for(const[x,d]of[[500,0],[1200,.3],[850,.6]])fx.pop("confetti",x,880,{delay:d});}else audio.sfx("fail",{vol:.7});
   ui.band(S.endless?"Lights out":ok?"Shift cleared":"Closing time",ok?"good":"bad",s.served+(S.endless?" served":" of "+S.goal+" orders"));
-  setTimeout(()=>ui.wipe(()=>ui.results({S,s,ok,medal,record})),1900);
+  setTimeout(()=>ui.wipe(()=>ui.results({S,s,ok,medal,record}),true),1900);
 }
 export function openGrow(){resetWorld();G.screen="grow";G.room="grow";P.x=1337;P.y=650;P.path=route("grow",[1337,650],plotSpot(1));P.face="up";pickSeed();ui.mode();audio.play("calm");world.snap();}
 export function pause(v){if(v&&G.screen==="play"){G.screen="paused";bench.hold(0);ui.pause(true);audio.mix(0,false,true);}else if(!v&&G.screen==="paused"){G.screen="play";ui.pause(false);}}
@@ -233,7 +248,7 @@ export function buy(id){const u=UPGRADES.find(u=>u.id===id);if(!u||has(id)||G.sa
 /* ---------- the loop ---------- */
 function growTick(dt){
   const boost=has("lights")?1.4:1;for(const[i,p]of G.save.plots.entries()){if(!p)continue;const T=strain(p.strain).secs;if(p.grown>=T||p.moist<=0)continue;const s0=stageOf(p),d=Math.min(dt,p.moist);p.moist-=d;p.grown=Math.min(T,p.grown+d*boost);
-    const s1=stageOf(p);if(s1!==s0){if(G.room==="grow"){world.fx("glint",PLOTS[i][0],PLOTS[i][1]-80);audio.sfx(s1===4?"point":"chip3",{vol:.35});}else if(s1===4&&G.screen==="play")ui.toast(strain(p.strain).name+" is ready out back.");ui.dirty();}
+    const s1=stageOf(p);if(s1!==s0){if(G.room==="grow"){world.fx("glint",PLOTS[i][0],PLOTS[i][1]-80);audio.sfx(s1===4?"point":"chip3",{vol:.35});}else if(s1===4&&G.screen==="play")ui.toast(strain(p.strain).name+" is ready out back.");else if(s1===4)ui.ready();ui.dirty();}
     else if(p.moist<=0)ui.dirty();}
 }
 export function step(dt){
@@ -249,20 +264,21 @@ export function step(dt){
       const left=S.time-G.elapsed,gap=S.endless?Math.max(3.8,S.every-G.n*.07):S.every;
       if(G.elapsed>=G.next&&left>7){G.next=G.elapsed+(spawn()?gap*(.85+rnd()*.3):.5);if(orders().length<2)G.next=Math.min(G.next,G.elapsed+gap*.62);}
       if(left<=10&&!G.last){G.last=true;ui.band("Last ten seconds","warn");audio.sfx("power",{vol:.5});}
-      if(left<=10&&Math.ceil(left)!==G.tick){G.tick=Math.ceil(left);audio.tone(880,{vol:.03,dur:.05});}
-      audio.mix(S.endless?Math.min(1,G.n/20):G.elapsed/S.time,left<20||S.endless&&G.n>26,bench.on);
-      if(left<=0)finish();
+      if(left<=10&&left>0&&Math.ceil(left)!==G.tick){G.tick=Math.ceil(left);audio.tone(880,{vol:.03,dur:.05});}
+      audio.mix(S.endless?Math.min(1,G.n/20):Math.min(1,G.elapsed/S.time),left<20||S.endless&&G.n>26,bench.on);
+      if(left<=0&&(left<-6||!G.tasks.some(j=>j.type==="serve"&&alive(j.o))))finish();   // a bagged order on its way still counts
     }else if(G.tutorial&&!G.n)spawn();
-    if(!G.last&&S.time-G.elapsed>10)G.last=false;
     growTick(frozen||G.tutorial?0:dt);
-  }else if(G.screen==="grow")growTick(dt);
-  if(!G.onHold())stepCustomers(dt,G.tutorial||!play);
+  }else if(G.screen==="grow"||G.screen==="home")growTick(dt);
+  if(!G.onHold())stepCustomers(dt,G.tutorial||!play||G.elapsed>S.time);
   G.lamp.reg=Math.max(0,G.lamp.reg-dt*1.8);G.lamp.scale=Math.max(bench.on?.35:0,G.lamp.scale-dt*1.4);
   if(G.reg>=0&&(G.reg+=dt)>.82)G.reg=-1;if(G.bagT>=0&&(G.bagT+=dt)>.9)G.bagT=-1;
   for(const p of G.pick)p.t+=dt;G.pick=G.pick.filter(p=>p.t<.4);
   if((G.nextCar-=dt)<0){G.nextCar=5+rnd()*9;G.cars.push({x:-160,v:420+rnd()*240,k:rnd()*2|0,tint:pickOf([[1,.62,.55],[.6,.78,1],[1,.95,.8],[.62,.92,.76],[.85,.7,1]])});}
   for(const c of G.cars)c.x+=c.v*dt;G.cars=G.cars.filter(c=>c.x<1900);
 }
+// plants keep drinking and growing while the game is closed, as long as the soil is wet
+export function catchUp(){const s=Math.min(864e2,(Date.now()-(G.save.at||Date.now()))/1000);if(s>2)growTick(s);G.persist();}
 const tod=()=>{if(G.screen==="home")return .5+.48*Math.sin(G.real*.07-1.1);const S=G.shift();if(S.endless)return .85+.12*Math.sin(G.elapsed*.05);return G.tutorial?.05:Math.min(1,G.elapsed/S.time);};
 export function draw(dt){
   let door=0;for(const d of G.doors){const a=G.t-d;if(a>=0&&a<.95)door=Math.max(door,Math.min(1,a/.22,(.95-a)/.22));}G.doors=G.doors.filter(d=>G.t-d<1.2);

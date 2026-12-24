@@ -1,6 +1,7 @@
 // Everything that is not the shop itself: tickets, the tray, menus, the pager, coaching, wipes.
 import {SHIFTS,STRAINS,PACKS,UPGRADES,REGULARS,strain,pack,itemName,g1} from "./rules.js";
-import {G,tap,start,openGrow,pause,toHome,buy} from "./game.js";
+import {G,tap,start,openGrow,pause,toHome,buy,catchUp} from "./game.js";
+import {buzz,APP,VERSION} from "./native.js";
 import {stageOf,PLOTS} from "./world.js";
 import {audio} from "./audio.js";
 const $=s=>document.querySelector(s),el=(h)=>{const t=document.createElement("template");t.innerHTML=h.trim();return t.content.firstChild;};
@@ -9,7 +10,7 @@ let dirtyFlag=true,labels=[],toastT=0,bandT=0,tipShown=0,menuName="";
 const jar=(id,c="")=>`<i class="jar ${c}" style="--n:${strain(id).i}"></i>`;
 const icon=i=>i.kind==="pack"?`<i class="pk" style="background-image:url(art/s/${pack(i.id).icon}.webp)"></i>`:jar(i.id);
 const face=(who,m)=>`<i class="face" style="--r:${REGULARS.indexOf(who)};--m:${m}"></i>`;
-const UI=["shifts","book","up","sound","music","play","back","scale","shoes","counter","lights","pots","boombox","gum","bag","lock","clock","Gold","Silver","Bronze","star","home"];
+const UI=["shifts","book","up","sound","music","play","back","scale","shoes","counter","lights","pots","boombox","gum","bag","lock","clock","Gold","Silver","Bronze","star","home","gear"];
 const ic=(n,c="",x="")=>`<i class="ui ${c}" style="--x:${UI.indexOf(n)}${x}"></i>`;
 const SKY=[["#ffb24d","#f0567a"],["#ff8a5c","#b83a86"],["#6fd0e0","#ff9a5c"],["#e0568a","#4a2f86"],["#8a45b0","#2b2460"],["#3a2f7a","#140c30"],["#0f4a4a","#0a1420"]];
 const btn=(t,a,c="",x="")=>`<button class="btn ${c}" data-a="${a}" ${x}>${t}</button>`;
@@ -35,7 +36,8 @@ export const ui={
   coins(x,y){if(calm.matches)return;const[a,b]=G.world.toView(x,y),r=$("#tips").getBoundingClientRect(),v=$("#view").getBoundingClientRect(),tx=r.left-v.left+14,ty=r.top-v.top+14;
     for(let i=0;i<6;i++){const e=el(`<i class="coin"></i>`);$("#labels").append(e);const m=[(a+tx)/2+(Math.random()-.5)*120,Math.min(b,ty)+Math.random()*60];e.animate([{transform:`translate(${a}px,${b}px)`},{transform:`translate(${m[0]}px,${m[1]}px)`,offset:.5},{transform:`translate(${tx}px,${ty}px)`}],{duration:520+i*55,delay:260+i*40,easing:"ease-in",fill:"both"}).onfinish=()=>{e.remove();audio.sfx("chip"+(1+i%3),{vol:.3,rate:1.2+i*.05});bump("#tips");};}},
   tips(){bump("#tips");},
-  wipe(fn){wipe(fn);},
+  wipe(fn,must){wipe(fn,must);},
+  ready(){if(menuName==="home")menus.home();},
   home(){wipe(()=>{toHome();ui.mode();menus.home();});},
   close(){$("#menu").innerHTML="";$("#menu").className="";menuName="";},
   pause(on){if(on)menus.pause();else ui.close();ui.mode();},
@@ -136,13 +138,15 @@ function coach(){
 const open=(name,h,c="")=>{menuName=name;const m=$("#menu");m.className="on "+c+" m-"+name;m.innerHTML=h;m.scrollTop=0;const f=m.querySelector(".go");if(f&&matchMedia("(hover:hover)").matches)f.focus({preventScroll:true});};
 const card=(title,h,c="",i="",x="")=>`<section class="card ${c}">${title?`<header class="top">${i?ic(i):""}<h2>${title}</h2>${x}</header>`:""}${h}</section>`;
 const bank=()=>`<p class="bank"><i class="pk" style="background-image:url(art/s/i_tipjar.webp)"></i>$${G.save.bank}</p>`;
-const snd=()=>`<div class="row snd">${btn(ic("sound")+(audio.sound?"Sound on":"Sound off"),"sound",audio.sound?"sm":"sm off")}${btn(ic("music")+(audio.music?"Music on":"Music off"),"music",audio.music?"sm":"sm off")}</div>`;
+const snd=(x="")=>`<div class="row snd">${btn(ic("sound")+(audio.sound?"Sound on":"Sound off"),"sound",audio.sound?"sm":"sm off")}${btn(ic("music")+(audio.music?"Music on":"Music off"),"music",audio.music?"sm":"sm off")}${x}</div>`;
+const buzzBtn=()=>buzz.can?btn("Vibration "+(buzz.on?"on":"off"),"buzz",buzz.on?"sm":"sm off"):"";
+const item=(i,t,s)=>`<div class="how">${i}<span>${t}<small>${s}</small></span></div>`,pic=(n)=>`<b class="tile"><i class="ic" style="background-image:url(art/s/${n}.webp)"></i></b>`;
 const readyTag=()=>{const r=G.ready();return r?`<u>${r} ready</u>`:"";};
 export const menus={
   home(){const lvl=Math.min(5,G.save.open),fresh=!G.save.learned;
     open("home",`<h1 class="logo" aria-label="Top Shelf"><b class="up">${jar("lime")}<span>Top</span>${jar("grape")}${jar("tangerine")}</b><i class="plank"><i class="bulbs"></i></i><span>Shelf</span></h1>
       <div class="homebtns">${btn(ic("clock")+(fresh?"Clock in":`Clock in<small>${SHIFTS[lvl].name}</small>`),"brief-"+lvl,"go big")}
-      <div class="row">${btn(ic("shifts")+"Shifts","shifts","rose")}${btn(ic("pots")+"Grow room"+readyTag(),"grow","sea")}</div><div class="row">${btn(ic("up")+"Upgrades","upgrades","gold")}${btn(ic("book")+"Strain book","book","lilac")}</div>${snd()}</div><p class="by">A MexGaming game</p>`);},
+      <div class="row">${btn(ic("shifts")+"Shifts","shifts","rose")}${btn(ic("pots")+"Grow room"+readyTag(),"grow","sea")}</div><div class="row">${btn(ic("up")+"Upgrades","upgrades","gold")}${btn(ic("book")+"Strain book","book","lilac")}</div>${snd(btn(ic("gear")+"More","more","sm"))}</div><p class="by">A MexGaming game</p>`);},
   shifts(){open("shifts",card("Shifts",`<div class="list">${SHIFTS.map((s,i)=>{const lock=s.endless?!G.save.campaign:i>G.save.open,b=G.save.bests[i];return`<button class="li" data-a="brief-${i}" ${lock?"disabled":""}><b class="tile sky" style="--a:${SKY[i][0]};--b:${SKY[i][1]}">${lock?ic("lock"):s.endless?ic("star"):i+1}</b><span>${s.name}<small>${lock?(s.endless?"Clear Last Call to unlock":"Clear the shift before it"):s.endless?(G.save.after?"Best: "+G.save.after+" served":"How long can you last?"):s.goal+" orders"+(b?" · best $"+b.tips:"")}</small></span>${b&&b.medal?ic(b.medal,"medal"):""}</button>`;}).join("")}</div><div class="row">${btn(ic("back")+"Back","home","rose")}</div>`,"","shifts"));},
   brief(i){const s=SHIFTS[i];open("brief",card("",`<div class="pager"><div class="lcd"><small>${["FRI 5:02P","FRI 6:15P","SAT 4:40P","SAT 7:30P","SAT 9:05P","SUN 1:10A","SUN 2:47A"][i]}</small><p id="pg"></p></div><i></i><i></i><i></i></div>
       <h2>${s.name}</h2><p class="goal">${s.endless?"":ic("bag")}<span>${s.endless?"No goal. Just survive.":`Serve <b>${s.goal}</b> before closing.`}</span></p><p>${s.news}</p><div class="row">${btn(ic("back")+"Back",G.save.learned?"shifts":"home","rose")}${btn(ic("clock")+"Clock in","start-"+i,"go")}</div>`,"narrow"));
@@ -150,7 +154,20 @@ export const menus={
   book(){const n=SHIFTS[Math.min(5,G.save.open)].strains;open("book",card("Strain book",`<div class="bookgrid">${STRAINS.map((s,i)=>`<div class="${i<n?"":"lock"}" style="--c:${s.color}">${jar(s.id)}<span>${i<n?s.name:"? ? ?"}<small>${i<n?`Grows in ${s.secs}s`:SHIFTS.find(q=>q.strains>i).name}</small></span></div>`).join("")}</div>
       <h3>The regulars</h3><div class="regs">${REGULARS.map(r=>`<div>${face(r,2)}<span>${r.name}<small>${r.likes}</small></span></div>`).join("")}</div><div class="row">${btn(ic("back")+"Back","home","rose")}</div>`,"","book"));},
   upgrades(){open("upgrades",card("Upgrades",`<div class="list">${UPGRADES.map(u=>{const o=G.save.upgrades[u.id];return`<button class="li ${o?"own":""}" data-a="buy-${u.id}" ${o||G.save.bank<u.cost?"disabled":""}><b class="tile">${ic(u.id)}</b><span>${u.name}<small>${u.about}</small></span><b class="pr">${o?"Got it":"$"+u.cost}</b></button>`;}).join("")}</div><div class="row">${btn(ic("back")+"Back","home","rose")}${btn(ic("shifts")+"Shifts","shifts","go")}</div>`,"","",bank()));},
-  pause(){open("pause",card("On break",`<p>The clock is stopped.</p>${snd()}<div class="row">${btn(ic("home")+"Leave","home","rose")}${btn(ic("play")+"Resume","resume","go")}</div>`,"narrow","counter"));},
+  pause(){open("pause",card("On break",`<p>The clock is stopped. If you leave now, tonight's tips stay behind.</p>${snd(buzzBtn())}<div class="row">${btn(ic("home")+"Leave","home","rose")}${btn(ic("play")+"Resume","resume","go")}</div>`,"narrow","counter"));},
+  more(){open("more",card("More",`${snd(buzzBtn())}<div class="list">${[["help","book","How to play","The counter, the scale, the camera"],["credits","star","Credits","Who made what"],["privacy","lock","Privacy","What this game knows about you"],["wipe","gear","Start over","Erase your progress on this device"]].map(([a,i,t,s])=>`<button class="li" data-a="${a}"><b class="tile">${ic(i)}</b><span>${t}<small>${s}</small></span></button>`).join("")}</div><p class="ver">Version ${VERSION}</p><div class="row">${btn(ic("back")+"Back","home","rose")}</div>`,"","gear"));},
+  help(){open("help",card("How to play",`<div class="list">
+      ${item(`<b class="tile">${jar("peach")}</b>`,"Fetch","Tap what the ticket asks for. Tap ahead: up to six jobs line up.")}
+      ${item(`<b class="tile">${ic("scale")}</b>`,"Weigh","Hold to pour. Let go early, because falling buds still land. Green is right, the gold line is exact.")}
+      ${item(`<b class="tile">${ic("bag")}</b>`,"Bag it","When a ticket turns green, tap it before the customer walks.")}
+      ${item(`<b class="tile">${ic("Bronze")}</b>`,"Pour heavy","The orange zone earns a fatter tip. If the camera light is red, the boss docks you $10.")}
+      ${item(`<b class="tile">${ic("pots")}</b>`,"Grow","Jars run out. Plant, water and harvest to refill them. Damp plants keep growing while you're away.")}
+      ${item(`<b class="tile">${ic("Gold")}</b>`,"Go for Gold","No walkouts, two exact weighs, and never get caught.")}</div><div class="row">${btn(ic("back")+"Back","more","rose")}</div>`,"","book"));},
+  credits(){open("credits",card("Credits",`<div class="txt"><p>A MexGaming game.</p><p>Music and 8-bit sounds: 8Bit SFX &amp; Music Pack by Hunter Audio Production.</p><p>Counter sounds: Kenney, CC0. Paper, stamp and register: Hangtag UI and Aura Clash UI by finktheartist, MIT.</p><p>Effects: pixelfx by patch-gg, MIT. Lighting after LutLight2D by NullTale, MIT. Wipes after Universal Transition Shader by cashew-olddew, CC0.</p><p>Lettering: Jersey 10 and Jersey 25, SIL Open Font License.</p><p>A work of fiction. The shop, the people and the products aren't real, and nothing here is for sale.</p></div><div class="row">${btn(ic("back")+"Back","more","rose")}</div>`,"","star"));},
+  privacy(){open("privacy",card("Privacy",`<div class="txt"><p>Top Shelf doesn't collect anything about you. There are no accounts, no ads and no tracking.</p><p>Your progress and settings are saved on this device only. "Start over" erases your progress, and deleting the game erases everything.</p></div><div class="row">${btn(ic("back")+"Back","more","rose")}</div>`,"","lock"));},
+  wipe(){open("wipe",card("Start over?",`<p>This erases every shift, medal, upgrade, plant and tip on this device. You can't undo it.</p><div class="row">${btn("Keep playing","more","go")}${btn("Erase it","erase","rose")}</div>`,"narrow","gear"));},
+  age(){open("age",card("Adults only",`<p>Top Shelf is a cartoon arcade game set in a made-up cannabis shop. Nothing in it is real or for sale, and it isn't encouragement to use anything.</p><p>Are you 21 or older?</p><div class="row">${btn("No","minor","rose")}${btn("Yes, I am","adult","go")}</div>`,"narrow"));},
+  minor(){open("minor",card("See you later",`<p>This one is for adults. Come back when you're 21.</p>`,"narrow"));},
   results({S,s,ok,medal,record}){const last=G.level===5&&ok,L=[["Orders",S.endless?s.served:s.served+"/"+S.goal],["Tips","$"+s.tips],["Walked out",s.lost],["Exact weighs",s.exact],["Heavy pours",s.heavy],["Best run",s.best]];if(s.caught)L.push(["Caught",s.caught]);
     open("results",card(S.endless?(record?"New record":"Lights out"):last?"Summer's over":ok?"Shift cleared":"Shift over",`${medal?`<div class="bigmedal ${medal}">${ic(medal)}<b>${medal}</b></div>`:""}<dl>${L.map(([a,b],i)=>`<div style="--d:${i}"><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>
       <p>${S.endless?`You kept the lights on for ${s.served} customers.`:last?"You ran the counter all weekend. After Hours is open now: no closing time, three walkouts.":ok?(medal==="Gold"?"Clean, fast, dead on the gram. The boss almost smiled.":"Gold takes no walkouts, two exact weighs and a clean record."):`${S.goal-s.served} short. Tap ahead while she's walking, it saves the most time.`}</p>
@@ -161,6 +178,10 @@ function act(a){
   const[k,v]=a.split("-");
   if(k==="home"){if(G.screen==="home"){menus.home();audio.sfx("click",{vol:.5});}else ui.home();return;}
   if(k==="shifts"||k==="book"||k==="upgrades"||k==="brief"){audio.sfx("select",{vol:.45});if(G.screen==="over"){toHome();ui.mode();}return menus[k](+v);}
+  if(["more","help","credits","privacy","wipe","minor"].includes(k)){audio.sfx("select",{vol:.45});return menus[k]();}
+  if(k==="erase"){G.reset();audio.sfx("fail",{vol:.6});return menus.home();}
+  if(k==="adult"){G.save.adult=true;G.persist();audio.sfx("select",{vol:.45});return menus.home();}
+  if(k==="buzz"){buzz.set(!buzz.on);buzz.go("good");audio.sfx("click");document.querySelectorAll('[data-a="buzz"]').forEach(b=>{b.textContent="Vibration "+(buzz.on?"on":"off");b.classList.toggle("off",!buzz.on);});return;}
   if(k==="buy"){if(buy(v))menus.upgrades();return;}
   if(k==="start")return wipe(()=>start(+v));
   if(k==="grow")return wipe(()=>{ui.close();openGrow();});
@@ -171,8 +192,8 @@ function act(a){
 
 /* ---------- wipes: shapes from Universal Transition Shader (cashew-olddew, CC0), on canvas ---------- */
 let wiping=false,wm=0;
-function wipe(fn){
-  if(wiping)return;if(calm.matches){fn();return;}wiping=true;
+function wipe(fn,must){
+  if(wiping){if(must)setTimeout(()=>wipe(fn,true),80);return;}if(calm.matches){fn();return;}wiping=true;
   const cv=$("#wipe"),c=cv.getContext("2d"),W=cv.width=Math.ceil(innerWidth/3),H=cv.height=Math.ceil(innerHeight/3),mode=wm++%3,cell=Math.max(20,Math.min(W,H)/6);cv.hidden=false;audio.sfx("paper",{vol:.4,rate:.7});
   const cover=(p,rev)=>{c.clearRect(0,0,W,H);for(const[f,g]of[["#f2a1b4",.13],["#1f1122",0]]){c.fillStyle=f;for(let j=0;j*cell<H+cell;j++)for(let i=0;i*cell<W+cell;i++){let d=(i*cell/W)*.6+(j*cell/H)*.4;if(rev)d=1-d;const k=Math.min(1,Math.max(0,p*1.9-.9*d+(p>0&&p<1?g:0)));if(k<=0)continue;const x=i*cell,y=j*cell;
     if(mode===0){const r=cell*1.03*k;for(let q=-r;q<=r;q++){const w=r-Math.abs(q);c.fillRect(Math.round(x-w),Math.round(y+q),Math.round(w*2),1);}}else if(mode===1){const r=cell*.52*k;c.fillRect(Math.round(x-r),Math.round(y-r),Math.ceil(r*2),Math.ceil(r*2));}else{c.beginPath();c.moveTo(x,y);c.arc(x,y,cell*.76,-Math.PI/2,-Math.PI/2+k*Math.PI*2);c.fill();}}}};
@@ -204,7 +225,7 @@ export function wire(){
   addEventListener("pointerup",e=>{if(!d||e.pointerId!==d.id)return;if(!d.mv){const r=v.getBoundingClientRect();tap.world(e.clientX-r.left,e.clientY-r.top);}G.world.V.dragging=false;d=null;});addEventListener("pointercancel",()=>{if(G.world)G.world.V.dragging=false;d=null;});
   addEventListener("keydown",e=>{
     if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
-    if(k==="escape"||k==="p"){if(G.screen==="play"){if(G.bench.on&&k==="escape")tap.cancel();else pause(true);}else if(G.screen==="paused")pause(false);else if(G.screen==="grow")tap.back();else if(G.screen==="home"&&menuName!=="home")menus.home();return;}
+    if(k==="escape"||k==="p"){if(G.screen==="play"){if(G.bench.on&&k==="escape")tap.cancel();else pause(true);}else if(G.screen==="paused")pause(false);else if(G.screen==="grow")tap.back();else if(G.screen==="home"&&!["home","age","minor"].includes(menuName))menus.home();return;}
     if(G.screen!=="play"&&G.screen!=="grow")return;
     if(G.bench.on){if(k===" "){e.preventDefault();if(!e.repeat)tap.hold(true);}else if(k==="enter"){e.preventDefault();tap.seal();}else if(k==="backspace"||k==="-"){e.preventDefault();tap.less();}return;}
     if(e.repeat)return;
@@ -213,5 +234,5 @@ export function wire(){
     else{const i="qwerasdfzxcv".indexOf(k);if(i>=0&&k.length===1&&i<G.shift().strains)tap.goods("flower",STRAINS[i].id);}
   });
   addEventListener("keyup",e=>{if(e.key===" ")tap.hold(false);});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden){pause(true);G.persist();audio.suspend();}else audio.resume();});addEventListener("pagehide",()=>G.persist());
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){tap.hold(false);pause(true);G.persist();audio.suspend();}else{audio.resume();if(G.screen==="home"||G.screen==="grow")catchUp();}});addEventListener("pagehide",()=>G.persist());
 }
