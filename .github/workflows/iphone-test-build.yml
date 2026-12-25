@@ -1,0 +1,27 @@
+# Builds the app for the iPhone simulator, opens it and saves screenshots. No Apple account needed. Run it from the Actions tab.
+name: iPhone test build
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Put the game in the app
+        working-directory: ios-app
+        run: npm ci && npm run sync
+      - name: Build
+        working-directory: ios-app/ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Open it and take screenshots
+        working-directory: ios-app/ios/App
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name'] and 'Pro' in x['name']][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$ID" com.victorianuestra.topshelf
+          mkdir -p shots; for i in 1 2 3; do sleep 6; xcrun simctl io "$ID" screenshot shots/$i.png; done
+      - uses: actions/upload-artifact@v4
+        with: { name: iphone-screenshots, path: ios-app/ios/App/shots }

@@ -1,0 +1,7 @@
+{
+  "appId": "com.victorianuestra.topshelf",
+  "appName": "Top Shelf",
+  "webDir": "www",
+  "backgroundColor": "#1f1122",
+  "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false }
+}
